@@ -1,27 +1,37 @@
+import builtins
 import uuid
+from typing import Any
 
 from sqladmin import ModelView, action, Flash
 from sqladmin.filters import BooleanFilter, StaticValuesFilter
 from starlette.requests import Request
 from starlette.responses import RedirectResponse
+from wtforms import Form, PasswordField
+from wtforms.validators import Optional
 
 from app.db.session import async_session_maker
 from app.users.models import User
-from app.users.repository import UserRepository
+from app.users.service import UserService
 from app.admin.service import AdminService
 
-from app.auth.repository import RefreshTokenRepository
 
 from app.admin.exceptions import InsufficientPermissionsError, UserNotFoundError
 
-class UserAdmin(ModelView, model=User):
+from app.admin_panel.base import AuditedModelView
+
+from app.audit.utils import _get_client_ip
+
+from app.core.permissions import can_manage_target_role, normalize_role
+from app.core.security import hash_password
+
+class UserAdmin(AuditedModelView, model=User):
     name = 'Пользователь'
     name_plural = 'Пользователи'
     icon = 'fa-solid fa-users'
 
 
     column_list = [
-        User.id,
+        # User.id,
         User.email,
         User.role,
         User.is_active,
@@ -52,6 +62,7 @@ class UserAdmin(ModelView, model=User):
             User.role,
             [
                 ('user', 'Пользователь'),
+                ('manager', 'Менеджер'),
                 ('admin', 'Администратор'),
                 # ('superadmin', 'СуперАдминистратор'),
             ],
@@ -63,6 +74,10 @@ class UserAdmin(ModelView, model=User):
         'refresh_tokens',
         'hashed_password',
         'verification_email_sent_at',
+    ]
+    column_export_exclude_list = [
+        'refresh_tokens',
+        'hashed_password',
     ]
 
 
@@ -85,6 +100,18 @@ class UserAdmin(ModelView, model=User):
     page_size = 20
     page_size_options = [20, 50, 100]
 
+    async def scaffold_form(
+        self, rules: builtins.list[str] | None = None
+    ) -> type[Form]:
+        form_class = await super().scaffold_form(rules)
+        form_class.password = PasswordField(
+            'Пароль',
+            validators=[Optional()],
+            render_kw={'autocomplete': 'new-password'}
+        )
+        return form_class
+
+
 
     @action(
         name='block-users',
@@ -104,7 +131,8 @@ class UserAdmin(ModelView, model=User):
             admin_service = AdminService(
                 session=session,
             )
-            current_admin = await admin_service.get_user_by_id(uuid.UUID(admin_id))
+            user_service = UserService(session)
+            current_admin = await user_service.get_user_by_id(uuid.UUID(admin_id))
 
             if current_admin is None:
                 return False
@@ -114,7 +142,8 @@ class UserAdmin(ModelView, model=User):
             try:
                 await admin_service.block_users(
                     users_ids=users_ids,
-                    current_admin=current_admin
+                    current_admin=current_admin,
+                    ip_address=_get_client_ip(request)
                 )
             except UserNotFoundError:
                 Flash.error(request, 'Пользователь не найден')
@@ -148,7 +177,8 @@ class UserAdmin(ModelView, model=User):
             admin_service = AdminService(
                 session=session,
             )
-            current_admin = await admin_service.get_user_by_id(uuid.UUID(admin_id))
+            user_service = UserService(session)
+            current_admin = await user_service.get_user_by_id(uuid.UUID(admin_id))
 
             if current_admin is None:
                 return False
@@ -156,7 +186,8 @@ class UserAdmin(ModelView, model=User):
             try:
                 await admin_service.unblock_user(
                     users_ids=users_ids,
-                    current_admin=current_admin
+                    current_admin=current_admin,
+                    ip_address=_get_client_ip(request)
                 )
             except UserNotFoundError:
                 Flash.error(request, 'Пользователь не найден')
@@ -170,5 +201,55 @@ class UserAdmin(ModelView, model=User):
                 request.headers.get('Referer', '/admin'),
                 status_code=303,
             )
+
+    async def on_model_change(
+        self, data: dict, model: User, is_created: bool, request: Request
+    ) -> None:
+        actor_role = request.session.get('admin_role', '')
+
+        if not is_created:
+            target_role = getattr(model, 'role', '')
+            if not can_manage_target_role(actor_role, target_role):
+                message = 'Недостаточно прав для редактирования пользователя с такой или более высокой ролью'
+                Flash.error(request, message)
+                raise ValueError(message)
+
+
+        if 'role' in data and data['role'] is not None:
+            normalized_role = normalize_role(data['role'])
+            data['role'] = normalized_role
+
+            if is_created or normalized_role != getattr(model, 'role', None):
+                if not can_manage_target_role(actor_role, normalized_role):
+                    message = 'Нельзя назначить роль равную или выше вашей'
+                    Flash.error(request, message)
+                    raise ValueError(message)
+
+        raw_password = data.pop('password', None)
+
+        if is_created:
+            if not raw_password:
+                message = 'Укажите пароль при создании пользователя'
+                Flash.error(request, message)
+                raise ValueError(message)
+            model.hashed_password = hash_password(str(raw_password))
+        elif raw_password:
+            model.hashed_password = hash_password(str(raw_password))
+
+        await super().on_model_change(data, model, is_created, request)
+
+
+
+
+
+
+    async def on_model_delete(self, model: Any, request: Request) -> None:
+        actor_role = request.session.get('admin_role', '')
+        target_role = getattr(model, 'role', '')
+
+        if not can_manage_target_role(actor_role, target_role):
+            message = 'Недостаточно прав для редактирования пользователя с такой или более высокой ролью'
+            Flash.error(request, message)
+            raise ValueError(message)
 
 

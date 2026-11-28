@@ -1,8 +1,23 @@
+import uuid
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.products.models import Product
+from app.products.models import Product, Category
+
+class CategoryRepository:
+    def __init__(self, session: AsyncSession):
+        self.session = session
+
+
+    async def get_parent_id_by_id(self, category_id: uuid.UUID) -> uuid.UUID | None:
+        result = await self.session.execute(
+            select(Category.parent_id).where(Category.id == category_id)
+        )
+        return result.scalar_one_or_none()
+
+
+
 
 class ProductRepository:
     def __init__(self, session: AsyncSession):
@@ -33,3 +48,4 @@ class ProductRepository:
 
     async def delete(self, product: Product):
         await self.session.delete(product)
+

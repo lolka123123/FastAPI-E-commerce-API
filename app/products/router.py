@@ -25,24 +25,26 @@ async def get_product_by_id(product_id: int, service: ProductService = Depends(g
         raise HTTPException(status_code=404, detail='Product not found')
 
     return product
-@router.post('/', response_model=ProductResponse)
-async def create_product(data: ProductCreate, service: ProductService = Depends(get_product_service)):
-    return await service.create_product(data)
-
-@router.patch('/{product_id}', response_model=ProductResponse)
-async def update_product(product_id: int, data: ProductUpdate, service: ProductService = Depends(get_product_service)):
-    product = await service.update_product(product_id, data)
-    if product is None:
-        raise HTTPException(status_code=404, detail='Product not found')
-    return product
 
 
-@router.delete('/{product_id}', status_code=status.HTTP_204_NO_CONTENT)
-async def delete_product(product_id: int, service: ProductService = Depends(get_product_service)):
-    deleted = await service.delete_product(product_id)
-    if not deleted:
-        raise HTTPException(status_code=404, detail='Product not found')
-
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
-
+# @router.post('/', response_model=ProductResponse)
+# async def create_product(data: ProductCreate, service: ProductService = Depends(get_product_service)):
+#     return await service.create_product(data)
+#
+# @router.patch('/{product_id}', response_model=ProductResponse)
+# async def update_product(product_id: int, data: ProductUpdate, service: ProductService = Depends(get_product_service)):
+#     product = await service.update_product(product_id, data)
+#     if product is None:
+#         raise HTTPException(status_code=404, detail='Product not found')
+#     return product
+#
+#
+# @router.delete('/{product_id}', status_code=status.HTTP_204_NO_CONTENT)
+# async def delete_product(product_id: int, service: ProductService = Depends(get_product_service)):
+#     deleted = await service.delete_product(product_id)
+#     if not deleted:
+#         raise HTTPException(status_code=404, detail='Product not found')
+#
+#     return Response(status_code=status.HTTP_204_NO_CONTENT)
+#
 
