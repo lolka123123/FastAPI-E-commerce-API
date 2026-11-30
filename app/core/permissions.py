@@ -13,7 +13,8 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
         # 'category:update',
     },
     'admin': {'*'},
-    'superadmin': {'*'}
+    'superadmin': {'*'},
+    'god': {'*'},
 }
 
 
@@ -31,6 +32,7 @@ ROLE_LEVEL: dict[str, int] = {
     'manager': 10,
     'admin': 20,
     'superadmin': 100,
+    'god': 1000000000000000000,
 }
 
 DEFAULT_ROLE = 'user'

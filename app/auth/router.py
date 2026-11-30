@@ -1,4 +1,4 @@
-from fastapi import APIRouter, status, HTTPException, Depends
+from fastapi import APIRouter, status, HTTPException, Depends, Request, Response
 from typing import Annotated
 from fastapi.security import OAuth2PasswordRequestForm
 
@@ -8,6 +8,11 @@ from app.auth.schemas import RegisterRequest, TokenPair, RefreshRequest, VerifyE
     ChangePasswordRequest, ChangeEmailRequest, ConfirmEmailChangeRequest
 from app.users.schemas import UserResponse
 from app.users.models import User
+
+from app.core.config import settings
+
+from app.cart.service import CartService
+from app.cart.dependancies import get_cart_service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -29,19 +34,31 @@ async def register(data: RegisterRequest, service: Annotated[AuthService, Depend
 
 
 @router.post('/login', response_model=TokenPair)
-async def login(form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
-                service: Annotated[AuthService, Depends(get_auth_service)]):
-    tokens = await service.login(
+async def login(
+        request: Request,
+        response: Response,
+        form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
+        service: Annotated[AuthService, Depends(get_auth_service)],
+        cart_service: CartService = Depends(get_cart_service)
+):
+    result = await service.login(
         email=form_data.username,
         password=form_data.password
     )
-
-    if tokens is None:
+    if result is None:
         raise HTTPException(
             status_code=401,
             detail='Incorrect email or password',
             headers={"WWW-Authenticate": "Bearer"}
         )
+
+    tokens, user_id = result
+
+    guest_session_id = request.cookies.get(settings.cart_cookie_name)
+    if guest_session_id:
+        await cart_service.merge_guest_cart(user_id=user_id, session_id=guest_session_id)
+        response.delete_cookie(settings.cart_cookie_name)
+
 
     return tokens
 

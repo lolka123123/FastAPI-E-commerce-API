@@ -9,7 +9,8 @@ from app.admin_panel.authentication import AdminAuth, RoleAuthorization
 
 from app.system.router import router as system_router
 
-from app.products.router import router as products_router
+from app.products.router import categories_router
+from app.products.router import products_router
 from app.products.admin_panel import ProductAdmin, CategoryAdmin
 
 from app.users.router import router as users_router
@@ -18,6 +19,8 @@ from app.users.admin_panel import UserAdmin
 
 from app.auth.router import router as auth_router
 from app.admin.router import router as admin_router
+
+from app.cart.router import router as cart_router
 
 app = FastAPI(title='Shop')
 
@@ -38,7 +41,9 @@ admin.add_view(ProductAdmin)
 
 
 app.include_router(system_router)
+app.include_router(categories_router)
 app.include_router(products_router)
 app.include_router(users_router)
 app.include_router(auth_router)
 app.include_router(admin_router)
+app.include_router(cart_router)

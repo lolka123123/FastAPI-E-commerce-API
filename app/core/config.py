@@ -23,4 +23,7 @@ class Settings(BaseSettings):
 
     secret_key: str
 
+    cart_cookie_name: str = 'cart_session_id'
+    cart_cookie_max_age: int = 60 * 60 * 24 * 30  # 30 дней
+
 settings = Settings()

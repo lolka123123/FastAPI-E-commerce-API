@@ -3,6 +3,7 @@ from typing import Any
 import uuid
 
 from sqladmin import Flash
+from sqladmin.filters import StaticValuesFilter, BooleanFilter
 
 from starlette.requests import Request
 
@@ -22,6 +23,15 @@ class CategoryAdmin(AuditedModelView, model=Category):
     column_list = ['id','name', 'slug', 'parent', 'is_active', 'created_at']
     column_searchable_list = ['name', 'slug']
     column_sortable_list = ['name', 'slug', 'is_active', 'created_at']
+    column_labels = {
+        Category.id: 'ID',
+        Category.name: 'Название',
+        Category.slug: 'Роль',
+        Category.is_active: 'Активен',
+        Category.created_at: 'Дата регистрации',
+        Category.description: 'Описание',
+        Category.parent: 'Родитель',
+    }
 
     form_excluded_columns = ['created_at', 'updated_at', 'products', 'children']
 
@@ -54,5 +64,8 @@ class ProductAdmin(AuditedModelView, model=Product):
     column_list = ['sku','name', 'slug', 'category', 'price', 'stock', 'is_active']
     column_searchable_list = ['name', 'slug', 'sku']
     column_sortable_list = ['name', 'slug', 'is_active', 'created_at']
+
+
+
 
     form_excluded_columns = ['created_at', 'updated_at']

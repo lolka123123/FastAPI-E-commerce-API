@@ -22,16 +22,12 @@ class RegisterStatus(str, Enum):
 
 
 class AuthService:
-    def __init__(self, session: AsyncSession,
-                 repository: UserRepository,
-                 refresh_token_repository: RefreshTokenRepository,
-                 email_verification_repository: EmailVerificationRepository,
-                 email_change_repository: EmailChangeTokenRepository):
+    def __init__(self, session: AsyncSession):
         self.session = session
-        self.repository = repository
-        self.refresh_token_repository = refresh_token_repository
-        self.email_verification_repository = email_verification_repository
-        self.email_change_repository = email_change_repository
+        self.repository = UserRepository(session)
+        self.refresh_token_repository = RefreshTokenRepository(session)
+        self.email_verification_repository = EmailVerificationRepository(session)
+        self.email_change_repository = EmailChangeTokenRepository(session)
 
 
     async def register(self, data: RegisterRequest) -> RegisterStatus:
@@ -78,7 +74,7 @@ class AuthService:
 
         return RegisterStatus.CREATED
 
-    async def login(self, email: str, password: str) -> TokenPair | None:
+    async def login(self, email: str, password: str) -> tuple[TokenPair, uuid.UUID] | None:
         user = await self.repository.get_by_email(email)
         if user is None:
             return None
@@ -111,7 +107,7 @@ class AuthService:
         return TokenPair(
             access_token=access_token,
             refresh_token=refresh_token
-        )
+        ), user.id
 
     async def refresh(self, token: str) -> TokenPair | None:
         token_hash = hash_secure_token(token)

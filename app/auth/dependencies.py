@@ -8,22 +8,11 @@ from uuid import UUID
 
 from app.db.session import get_session
 from app.auth.service import AuthService
-from app.auth.repository import RefreshTokenRepository, EmailVerificationRepository, EmailChangeTokenRepository
-from app.users.repository import UserRepository
 from app.core.security import decode_access_token
 from app.users.models import User
 
 async def get_auth_service(session: Annotated[AsyncSession, Depends(get_session)]) -> AuthService:
-    users_repository = UserRepository(session)
-    refresh_token_repository = RefreshTokenRepository(session)
-    email_verification_repository = EmailVerificationRepository(session)
-    email_change_repository = EmailChangeTokenRepository(session)
-
-    return AuthService(session=session,
-                       repository=users_repository,
-                       refresh_token_repository=refresh_token_repository,
-                       email_verification_repository=email_verification_repository,
-                       email_change_repository=email_change_repository)
+    return AuthService(session=session)
 
 
 
@@ -60,3 +49,15 @@ async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)],
         raise credentials_exception
 
     return user
+
+
+oauth2_scheme_optional = OAuth2PasswordBearer(tokenUrl='/auth/login', auto_error=False)
+
+async def get_current_user_optional(token: Annotated[str, Depends(oauth2_scheme_optional)],
+                           session: Annotated[AsyncSession, Depends(get_session)]) -> User | None:
+    if not token:
+        return None
+    try:
+        return await get_current_user(token, session)
+    except HTTPException:
+        return None
