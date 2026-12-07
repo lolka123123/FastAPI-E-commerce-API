@@ -14,6 +14,7 @@ import app.users.models
 import app.auth.models
 import app.audit.models
 import app.cart.models
+import app.orders.models
 
 
 # this is the Alembic Config object, which provides

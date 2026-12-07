@@ -1,7 +1,7 @@
 # Byte-compiled / optimized / DLL files
 test.txt
 test.py
-
+.idea
 
 __pycache__/
 *.py[cod]

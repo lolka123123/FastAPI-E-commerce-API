@@ -12,7 +12,7 @@ from app.users.models import User
 from app.core.config import settings
 
 from app.cart.service import CartService
-from app.cart.dependancies import get_cart_service
+from app.cart.dependencies import get_cart_service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 

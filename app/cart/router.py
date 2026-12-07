@@ -2,7 +2,7 @@ import uuid
 
 from fastapi import APIRouter, Depends
 
-from app.cart.dependancies import get_cart_service
+from app.cart.dependencies import get_cart_service
 from app.cart.schemas import CartRead, CartProductRead, CertItemRead, CartItemAdd, CartItemUpdate
 from app.cart.service import CartService
 
@@ -11,10 +11,10 @@ from app.db import session
 
 from app.users.models import User
 
-from app.cart.dependancies import get_cart_owner
+from app.cart.dependencies import get_cart_owner
 
 
-router = APIRouter(prefix="/cart", tags=["Cart"])
+router = APIRouter(prefix='/cart', tags=['Cart'])
 
 
 
